@@ -292,16 +292,25 @@ async def prism_check(req: LintRequest) -> dict[str, Any]:
     try:
         async with httpx.AsyncClient(timeout=30) as http:
             r = await http.post(
-                "https://api.sarvam.ai/v1/decisions",
+                "https://api.sarvam.ai/v2/systemone",
                 headers={"api-subscription-key": key, "Content-Type": "application/json"},
                 json={
                     "model": PRISM_MODEL,
                     "state": req.text,
-                    "questions": [
-                        {"id": "emotion_fit", "type": "yes_no", "question": "Do the words match the emotion tags well?"},
-                        {"id": "natural_spoken", "type": "yes_no", "question": "Does this read like natural spoken dialogue?"},
-                        {"id": "fade_risk", "type": "yes_no", "question": "Is there a risk the emotion tag fades over long sentences?"},
-                    ],
+                    "questions": {
+                        "emotion_fit": {
+                            "type": "noul",
+                            "instructions": "Do the words match the emotion tags well?",
+                        },
+                        "natural_spoken": {
+                            "type": "noul",
+                            "instructions": "Does this read like natural spoken dialogue?",
+                        },
+                        "fade_risk": {
+                            "type": "noul",
+                            "instructions": "Is there a risk the emotion tag fades over long sentences?",
+                        },
+                    },
                 },
             )
             r.raise_for_status()
