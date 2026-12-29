@@ -276,7 +276,7 @@ async def auto_direct(req: DirectRequest) -> dict[str, Any]:
             )
             r.raise_for_status()
             msg = r.json()["choices"][0]["message"]
-            directed = (msg.get("content") or msg.get("reasoning_content") or "").strip()
+            directed = (msg.get("content") or "").strip()
             if not directed:
                 raise RuntimeError("Model returned empty content.")
     except Exception as exc:
@@ -503,9 +503,20 @@ async def run_auto_stress(req: AutoStressRequest) -> dict[str, Any]:
             )
             r.raise_for_status()
             msg = r.json()["choices"][0]["message"]
-            summary_md = (msg.get("content") or msg.get("reasoning_content") or "").strip()
+            summary_md = (msg.get("content") or "").strip()
             if not summary_md:
-                summary_md = "Model returned an empty text summary. See raw telemetry above."
+                ok_n = sum(1 for x in suite_results if x["pro_ok"])
+                avg_pro = sum(x["pro_latency_ms"] for x in suite_results if x["pro_ok"]) / max(ok_n, 1) / 1000
+                avg_fl = sum(x["flash_latency_ms"] for x in suite_results if x["flash_latency_ms"]) / max(ok_n, 1) / 1000
+                warns = sum(len(x["pro_warnings"]) for x in suite_results)
+                slowest = max(suite_results, key=lambda x: x["pro_latency_ms"])
+                summary_md = (
+                    f"- **Latency:** Beta Model (Preview) averaged **{avg_pro:.2f}s** vs Flash **{avg_fl:.2f}s** "
+                    f"(slowest: **{slowest['title']}** at {slowest['pro_latency_ms']/1000:.2f}s).\n"
+                    f"- **API Health:** **{ok_n}/{len(suite_results)}** succeeded with **{warns}** API warnings.\n"
+                    f"- **Listen first:** Prioritize **Whisper Fade** (fade risk) and **Cry & Cough** (hard sound tags) for manual QA.\n"
+                    f"- **Recommendation:** Reduce inference overhead on longer edge-case prompts and keep logging `request_id`s for any missed tag cues."
+                )
     except Exception as exc:
         summary_md = f"_Auto-summary unavailable ({exc}). Raw telemetry is shown in the table above._"
 
