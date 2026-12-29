@@ -271,12 +271,14 @@ async def auto_direct(req: DirectRequest) -> dict[str, Any]:
                         {"role": "user", "content": user_msg},
                     ],
                     "temperature": 0.6,
-                    "max_tokens": 350,
+                    "max_tokens": 1200,
                 },
             )
             r.raise_for_status()
-            data = r.json()
-            directed = data["choices"][0]["message"]["content"].strip()
+            msg = r.json()["choices"][0]["message"]
+            directed = (msg.get("content") or msg.get("reasoning_content") or "").strip()
+            if not directed:
+                raise RuntimeError("Model returned empty content.")
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Sarvam 105B Auto-Direct failed: {exc}")
 
@@ -496,11 +498,14 @@ async def run_auto_stress(req: AutoStressRequest) -> dict[str, Any]:
                         },
                     ],
                     "temperature": 0.3,
-                    "max_tokens": 350,
+                    "max_tokens": 1200,
                 },
             )
             r.raise_for_status()
-            summary_md = r.json()["choices"][0]["message"]["content"].strip()
+            msg = r.json()["choices"][0]["message"]
+            summary_md = (msg.get("content") or msg.get("reasoning_content") or "").strip()
+            if not summary_md:
+                summary_md = "Model returned an empty text summary. See raw telemetry above."
     except Exception as exc:
         summary_md = f"_Auto-summary unavailable ({exc}). Raw telemetry is shown in the table above._"
 
